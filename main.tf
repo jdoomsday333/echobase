@@ -343,7 +343,7 @@ resource "aws_iam_policy" "policy_ec2_read_secret" {
         "Effect" : "Allow",
         "Action" : ["secretsmanager:GetSecretValue"],
         # "Resource" : "arn:aws:secretsmanager:<REGION>:<ACCOUNT ID>:secret:echobase/rds/mysql*"
-        "Resource" : "arn:aws:secretsmanager:us-east-2:746669200167:secret:echobase/rds/mysql*"
+        "Resource" : "arn:aws:secretsmanager:us-east-2:395219229444:secret:echobase/rds/mysql*"
       }
     ]
   })
@@ -991,8 +991,8 @@ resource "aws_route53_record" "echobase_app_alias01" {
   }
 }
 
-data "aws_route53_zone" "echobase_click" {
-  #zone_id = "Z0828030PI6PCZKRD9SW" for echobase.click
+data "aws_route53_zone" "johnnyslifeinthailand_click" {
+  #zone_id = "Z0828030PI6PCZKRD9SW" for johnnyslifeinthailand.click
   name         = var.domain_name
   private_zone = false
 }
@@ -1011,7 +1011,7 @@ resource "aws_route53_record" "echobase_acm_validation" {
   records         = [each.value.record]
   ttl             = 60
   type            = each.value.type
-  zone_id         = data.aws_route53_zone.echobase_click.zone_id
+  zone_id         = data.aws_route53_zone.johnnyslifeinthailand_click.zone_id
 }
 
 # Explanation: Once validated, ACM becomes the “green checkmark” — until then, ALB HTTPS won’t work.
@@ -1039,7 +1039,7 @@ resource "aws_route53_record" "echobase_cf_acm_validation" {
   records         = [each.value.record]
   ttl             = 60
   type            = each.value.type
-  zone_id         = data.aws_route53_zone.echobase_click.zone_id
+  zone_id         = data.aws_route53_zone.johnnyslifeinthailand_click.zone_id
 }
 
 # Explanation: Once validated, ACM becomes the “green checkmark” — until then, ALB HTTPS won’t work.

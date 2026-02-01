@@ -93,7 +93,7 @@ variable "db_username" {
 variable "sns_email_endpoint" {
   description = "Email for SNS subscription (PagerDuty simulation)."
   type        = string
-  default     = "lonnie.hodges@robustci.com" # TODO: student supplies
+  default     = "j0hnny80y333.333@gmail.com" # TODO: student supplies
 }
 
 # added by Lonnie Hodges 2026-01-17
@@ -111,13 +111,13 @@ variable "sns_email_endpoint" {
 # }
 
 variable "domain_name" {
-  description = "aliases for echobase.click"
+  description = "aliases for johnnyslifeinthailand.click"
   type        = string
-  default     = "echobase.click"
+  default     = "johnnyslifeinthailand.click"
 }
 
 variable "app_subdomain" {
-  description = "aliases for app.echobase.click"
+  description = "aliases for app.johnnyslifeinthailand.click"
   type        = string
   default     = "app"
 }
@@ -163,7 +163,7 @@ variable "route53_hosted_zone_id" {
   description = "If manage_route53_in_terraform=false, provide existing Hosted Zone ID for domain."
   type        = string
   # change to your zone ID
-  default = "Z0828030PI6PCZKRD9SW"
+  default = "Z01331372U2DRHHJP0M0Q"
 }
 
 variable "enable_alb_access_logs" {
