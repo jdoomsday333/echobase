@@ -187,6 +187,14 @@ variable "waf_log_destination" {
   #default = "firehose"
 }
 
+# added by Lonnie Hodges on 2026-02-02
+variable "cf_log_destination" {
+  description = "Choose ONE destination for CloudFront: s3 | firehose"
+  type        = string
+  default     = "s3"
+  #default = "firehose"
+}
+
 variable "waf_log_retention_days" {
   description = "Retention for WAF CloudWatch log group."
   type        = number

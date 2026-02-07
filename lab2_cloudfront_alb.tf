@@ -1,3 +1,29 @@
+# added by Lonnie Hodges on 2026-02-01
+############################################
+# Lab 2B-Honors - Origin Driven Caching (Managed Policies)
+############################################
+
+# Explanation: echobase uses AWS-managed policies—battle-tested configs so students learn the real names.
+data "aws_cloudfront_cache_policy" "echobase_use_origin_cache_headers01" {
+  name = "UseOriginCacheControlHeaders"
+}
+
+# Explanation: Same idea, but includes query strings in the cache key when your API truly varies by them.
+data "aws_cloudfront_cache_policy" "echobase_use_origin_cache_headers_qs01" {
+  name = "UseOriginCacheControlHeaders-QueryStrings"
+}
+
+# Explanation: Origin request policies let us forward needed stuff without polluting the cache key.
+# (Origin request policies are separate from cache policies.) :contentReference[oaicite:6]{index=6}
+data "aws_cloudfront_origin_request_policy" "echobase_orp_all_viewer01" {
+  name = "Managed-AllViewer"
+}
+
+data "aws_cloudfront_origin_request_policy" "echobase_orp_all_viewer_except_host01" {
+  name = "Managed-AllViewerExceptHostHeader"
+}
+# ^^^ added by Lonnie Hodges on 2026-02-01
+
 # Explanation: CloudFront is the only public doorway — echobase stands behind it with private infrastructure.
 resource "aws_cloudfront_distribution" "echobase_cf01" {
   depends_on      = [aws_acm_certificate_validation.echobase_cf_acm_validation01]
@@ -53,6 +79,45 @@ resource "aws_cloudfront_distribution" "echobase_cf01" {
     response_headers_policy_id = aws_cloudfront_response_headers_policy.echobase_rsp_static01.id
   }
 
+  # added by Lonnie Hodges on 2026-02-01
+  ############################################
+  # Lab 2B-Honors - A) /api/public-feed = origin-driven caching
+  ############################################
+
+  # Explanation: Public feed is cacheable—but only if the origin explicitly says so. echobase demands consent.
+  ordered_cache_behavior {
+    path_pattern           = "/api/public-feed"
+    target_origin_id       = "${var.project_name}-alb-origin01"
+    viewer_protocol_policy = "redirect-to-https"
+
+    allowed_methods = ["GET", "HEAD", "OPTIONS"]
+    cached_methods  = ["GET", "HEAD"]
+
+    # Honor Cache-Control from origin (and default to not caching without it). :contentReference[oaicite:8]{index=8}
+    cache_policy_id = data.aws_cloudfront_cache_policy.echobase_use_origin_cache_headers01.id
+
+    # Forward what origin needs. Keep it tight: don't forward everything unless required. :contentReference[oaicite:9]{index=9}
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.echobase_orp_all_viewer_except_host01.id
+  }
+
+  ############################################
+  # Lab 2B-Honors - B) /api/* = still safe default (no caching)
+  ############################################
+
+  # Explanation: Everything else under /api is dangerous by default—echobase disables caching until proven safe.
+  ordered_cache_behavior {
+    path_pattern           = "/api/*"
+    target_origin_id       = "${var.project_name}-alb-origin01"
+    viewer_protocol_policy = "redirect-to-https"
+
+    allowed_methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods  = ["GET", "HEAD"]
+
+    cache_policy_id          = aws_cloudfront_cache_policy.echobase_cache_api_disabled01.id
+    origin_request_policy_id = aws_cloudfront_origin_request_policy.echobase_orp_api01.id
+  }
+  # ^^^ added by Lonnie Hodges on 2026-02-01
+
   # Explanation: Attach WAF at the edge — now WAF moved to CloudFront.
   web_acl_id = aws_wafv2_web_acl.echobase_cf_waf01.arn
 
@@ -75,6 +140,55 @@ resource "aws_cloudfront_distribution" "echobase_cf01" {
     }
   }
 }
+
+# added by Lonnie Hodges on 2026-02-02
+# add CloudFront logging to S3
+resource "aws_cloudwatch_log_delivery_source" "echobase_cf_delivery_source01" {
+  region       = "us-east-1"
+  name         = "${var.project_name}-logs-delivery-source-cf01"
+  log_type     = "ACCESS_LOGS"
+  resource_arn = aws_cloudfront_distribution.echobase_cf01.arn
+}
+
+resource "aws_s3_bucket" "echobase_cf_logs_bucket01" {
+  bucket        = "echobase-cf-logs-${var.project_name}-${data.aws_caller_identity.echobase_self01.account_id}"
+  force_destroy = true
+
+  tags = {
+    Name = "${var.project_name}-cf-logs-bucket01"
+  }
+}
+
+resource "aws_cloudwatch_log_delivery_destination" "echobase_cf_log_destination01" {
+  region = "us-east-1"
+
+  name          = "${var.project_name}-logs-to-s3"
+  output_format = "json"
+
+  delivery_destination_configuration {
+    destination_resource_arn = "${aws_s3_bucket.echobase_cf_logs_bucket01.arn}/prefix"
+  }
+
+  tags = {
+    Name = "${var.project_name}-cf-logs-bucket01-delivery-dest"
+  }
+}
+
+resource "aws_cloudwatch_log_delivery" "echobase_cf_log_delivery01" {
+  region = "us-east-1"
+
+  delivery_source_name     = aws_cloudwatch_log_delivery_source.echobase_cf_delivery_source01.name
+  delivery_destination_arn = aws_cloudwatch_log_delivery_destination.echobase_cf_log_destination01.arn
+
+  s3_delivery_configuration {
+    suffix_path = "/${data.aws_caller_identity.echobase_self01.account_id}/{DistributionId}/{yyyy}/{MM}/{dd}/{HH}"
+  }
+
+  tags = {
+    Name = "${var.project_name}-cf-logs-bucket01-delivery"
+  }
+}
+
 
 # You’ll need this variable:
 # variable "cloudfront_acm_cert_arn" {
